@@ -3219,17 +3219,17 @@ lemma residue_algebra_bound (T : ℝ) (Tpos : 0 < T)
   (latexEnv := "theorem")]
 
 lemma small_t_asymptotic_domain (F C_res ε : ℝ) (hF_pos : 0 < F) (εpos : 0 < ε) :
-  ∃ (T0 : ℝ), ∀ (σ t T : ℝ), 0 < T → T0 < T → |t| ≤ 3 → σ = 1 - F / Real.log T → 
+  ∃ (T0 : ℝ), ∀ (σ t T : ℝ), 0 < T → 3 ≤ T → T0 < T → |t| ≤ 3 → σ = 1 - F / Real.log T → 
     ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C_res := by
   sorry
 
 lemma small_t_compact_domain (F C_res T0 : ℝ) (hF_pos : 0 < F) : 
-  ∃ (C_K : ℝ) (C_K_nonneg : 0 ≤ C_K), ∀ (σ t T : ℝ), 0 < T → T ≤ T0 → |t| ≤ 3 → σ = 1 - F / Real.log T → 
+  ∃ (C_K : ℝ) (C_K_nonneg : 0 ≤ C_K), ∀ (σ t T : ℝ), 0 < T → 3 ≤ T → T ≤ T0 → |t| ≤ 3 → σ = 1 - F / Real.log T → 
     ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C_K * Real.log (2 + T) ^ 2 := by
   sorry
 
 theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
-    ∀ (σ t T : ℝ) (Tpos: T > 0),
+    ∀ (σ t T : ℝ) (Tpos: T > 0) (hT_ge3 : 3 ≤ T),
     |t| ≤ T →
         σ = 1 - F / Real.log T →
             ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C * Real.log (2 + T) ^ 2 := by
@@ -3242,7 +3242,7 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
   set C_final : ℝ := max C1 (max C_small C_K)
   have C_final_nonneg : 0 ≤ C_final := hC_K_nonneg.trans ((le_max_right _ _).trans (le_max_right _ _))
   refine ⟨C_final, C_final_nonneg, ?_⟩
-  intro σ t T Tpos ht_le hσ
+  intro σ t T Tpos hT_ge3 ht_le hσ
   by_cases ht_large : 3 < |t|
   · have h_large := bound_for_large_t C1 hC1nonneg hC1 σ t T ht_large ht_le hσ
     refine h_large.trans ?_
@@ -3252,13 +3252,13 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
     · have h_C_small_le : C_small ≤ C_final := (le_max_left _ _).trans (le_max_right _ _)
       have h_alg := residue_algebra_bound T Tpos hF_pos C_res
       have h_zeta_le : ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C_res := 
-        h_asymptotic σ t T Tpos hT ht_large hσ
+        h_asymptotic σ t T Tpos hT_ge3 hT ht_large hσ
       have h_step := h_zeta_le.trans h_alg
       refine h_step.trans ?_
       exact mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _)
     · push Not at hT
       have h_C_K_le : C_K ≤ C_final := (le_max_right _ _).trans (le_max_right _ _)
-      have h_compact_le := h_compact σ t T Tpos hT ht_large hσ
+      have h_compact_le := h_compact σ t T Tpos hT_ge3 hT ht_large hσ
       refine h_compact_le.trans ?_
       exact mul_le_mul_of_nonneg_right h_C_K_le (sq_nonneg _)
 
@@ -4021,7 +4021,7 @@ lemma I3NewBound {SmoothingF : ℝ → ℝ}
     have ht_abs : |t| ≤ T := by
       rw [abs_le]
       exact ⟨ht.1.le, ht.2⟩
-    have h_zeta := h_zeta_small σ' t T Tpos ht_abs rfl
+    have h_zeta := h_zeta_small σ' t T Tpos hT_ge3 ht_abs rfl
     have h_mellin := hCM σ' h_sig_prime_pos (σ' + t * I) (by simp) (by simp; linarith) ε εinIoo.1 εinIoo.2
     have h_xpow : ‖(X : ℂ) ^ ((σ' : ℂ) + t * I)‖ = X ^ σ' := by
       rw [Complex.norm_cpow_eq_rpow_re_of_pos Xpos]
