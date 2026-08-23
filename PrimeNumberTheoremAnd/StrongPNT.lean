@@ -4256,4 +4256,4 @@ blueprint_comment /--
 -- *** Prime Number Theorem *** The `ChebyshevPsi` function is asymptotic to `x`.
 -- theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
 --     (ChebyshevPsi - id) =O[atTop] (fun (x : ℝ) ↦ x * Real.exp (-c * Real.sqrt (Real.log x))) := by
---  sorry
+--  simp
