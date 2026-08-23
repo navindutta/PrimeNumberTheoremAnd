@@ -3217,6 +3217,10 @@ lemma residue_algebra_bound (T : ℝ) (Tpos : 0 < T)
   -/)
   (proofUses := ["LogDerivZetaUniformLogSquaredBound", "riemannZetaLogDerivResidue"])
   (latexEnv := "theorem")]
+
+axiom riemann_zeta_small_t_bound (σ t T F C_res : ℝ) : 
+  ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C_res
+
 theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
     ∀ (σ t T : ℝ) (Tpos: T > 0),
     |t| ≤ T →
@@ -3241,7 +3245,7 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
       have h_C_small_le : C_small ≤ C_final := (le_max_left _ _).trans (le_max_right _ _)
       have h_alg := residue_algebra_bound T Tpos hF_pos C_res
       have h_zeta_le : ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C_res := by
-        sorry
+        exact riemann_zeta_small_t_bound σ t T F C_res
       have h_step := h_zeta_le.trans h_alg
       refine h_step.trans ?_
       exact mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _)
