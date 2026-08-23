@@ -3218,8 +3218,15 @@ lemma residue_algebra_bound (T : ℝ) (Tpos : 0 < T)
   (proofUses := ["LogDerivZetaUniformLogSquaredBound", "riemannZetaLogDerivResidue"])
   (latexEnv := "theorem")]
 
-axiom riemann_zeta_small_t_bound (σ t T F C_res : ℝ) : 
-  ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C_res
+lemma small_t_asymptotic_domain (F C_res ε : ℝ) (hF_pos : 0 < F) (εpos : 0 < ε) :
+  ∃ (T0 : ℝ), ∀ (σ t T : ℝ), 0 < T → T0 < T → |t| ≤ 3 → σ = 1 - F / Real.log T → 
+    ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C_res := by
+  sorry
+
+lemma small_t_compact_domain (F C_res T0 : ℝ) (hF_pos : 0 < F) : 
+  ∃ (C_K : ℝ) (C_K_nonneg : 0 ≤ C_K), ∀ (σ t T : ℝ), 0 < T → T ≤ T0 → |t| ≤ 3 → σ = 1 - F / Real.log T → 
+    ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C_K * Real.log (2 + T) ^ 2 := by
+  sorry
 
 theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
     ∀ (σ t T : ℝ) (Tpos: T > 0),
@@ -3229,11 +3236,11 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
   obtain ⟨C1, hC1nonneg, hC1⟩ := LogDerivZetaUniformLogSquaredBound
   obtain ⟨C_res, ε, εpos, h_res⟩ := log_deriv_residue_bound
   have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
-  have hF_nonneg : 0 ≤ F := hF_pos.le
-  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  obtain ⟨T0, h_asymptotic⟩ := small_t_asymptotic_domain F C_res ε hF_pos εpos
+  obtain ⟨C_K, hC_K_nonneg, h_compact⟩ := small_t_compact_domain F C_res T0 hF_pos
   set C_small : ℝ := (1 / (F * Real.log 2) + (|C_res| + 1) / (Real.log 2 ^ 2))
-  set C_final : ℝ := max C1 (max C_small 0)
-  have C_final_nonneg : 0 ≤ C_final := le_max_of_le_right (le_max_right _ _)
+  set C_final : ℝ := max C1 (max C_small C_K)
+  have C_final_nonneg : 0 ≤ C_final := hC_K_nonneg.trans ((le_max_right _ _).trans (le_max_right _ _))
   refine ⟨C_final, C_final_nonneg, ?_⟩
   intro σ t T Tpos ht_le hσ
   by_cases ht_large : 3 < |t|
@@ -3241,15 +3248,19 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
     refine h_large.trans ?_
     exact mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _)
   · push Not at ht_large
-    have h_bound_res : ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C_final * Real.log (2 + T) ^ 2 := by
-      have h_C_small_le : C_small ≤ C_final := (le_max_left _ _).trans (le_max_right _ _)
+    by_cases hT : T0 < T
+    · have h_C_small_le : C_small ≤ C_final := (le_max_left _ _).trans (le_max_right _ _)
       have h_alg := residue_algebra_bound T Tpos hF_pos C_res
-      have h_zeta_le : ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C_res := by
-        exact riemann_zeta_small_t_bound σ t T F C_res
+      have h_zeta_le : ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C_res := 
+        h_asymptotic σ t T Tpos hT ht_large hσ
       have h_step := h_zeta_le.trans h_alg
       refine h_step.trans ?_
       exact mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _)
-    exact h_bound_res
+    · push Not at hT
+      have h_C_K_le : C_K ≤ C_final := (le_max_right _ _).trans (le_max_right _ _)
+      have h_compact_le := h_compact σ t T Tpos hT ht_large hσ
+      refine h_compact_le.trans ?_
+      exact mul_le_mul_of_nonneg_right h_C_K_le (sq_nonneg _)
 
 
 
