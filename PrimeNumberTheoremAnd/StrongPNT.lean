@@ -4003,7 +4003,15 @@ blueprint_comment /--
 \end{proof}
 -/
 
--- *** Prime Number Theorem *** The `ChebyshevPsi` function is asymptotic to `x`.
--- theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
---     (ChebyshevPsi - id) =O[atTop] (fun (x : ℝ) ↦ x * Real.exp (-c * Real.sqrt (Real.log x))) := by
---  sorry
+@[blueprint
+  (title := "PrimeNumberTheorem")
+  (statement := /--
+    There exists $c>0$ such that
+    $$\psi(x)-x=O\left(x\exp(-c\sqrt{\log x})\right)$$
+    as $x\to\infty$.
+  -/)
+  (proofUses := ["SmoothedChebyshevClose", "SmoothedChebyshevPull3", "MellinOfSmooth1c",
+                 "I1NewBound", "I2NewBound", "I3NewBound", "I4NewBound", "I5NewBound"])]
+theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
+    (ChebyshevPsi - id) =O[atTop] (fun (x : ℝ) ↦ x * Real.exp (-c * Real.sqrt (Real.log x))) := by
+  sorry
