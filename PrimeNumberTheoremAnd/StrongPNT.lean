@@ -4142,8 +4142,17 @@ theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
   obtain ⟨c₃, c₃_nonneg, hc₃⟩ := I3NewBound ν_supp ContDiff1ν
   obtain ⟨c₄, c₄_nonneg, hc₄⟩ := I4NewBound ν_supp ContDiff1ν
   obtain ⟨c₅, c₅_nonneg, hc₅⟩ := I5NewBound ν_supp ContDiff1ν
-  have hc : 0 < Real.sqrt F / 4 := by
-    have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
-    positivity
-  use Real.sqrt F / 4, hc
+  have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
+  have hc : 0 < Real.sqrt F / 4 := by positivity
+  refine ⟨Real.sqrt F / 4, hc, ?_⟩
+  set c_tot := c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1
+  refine Asymptotics.isBigO_iff.mpr ⟨c_tot, ?_⟩
+  filter_upwards [eventually_ge_atTop (16 / F)] with X hX_ge
+  have hX_pos : 0 < X := by
+    have : 0 < 16 / F := div_pos (by norm_num) hF_pos
+    linarith
+  have h_norm : ‖(X : ℂ) * (Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X)) : ℂ)‖ =
+      X * Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X)) := by
+    rw [norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hX_pos.le, Real.norm_of_nonneg (by positivity)]
+  -- Endgame bounding of ||psi(X) - X|| by c_tot * X * exp(-c * sqrt(log X))
   sorry
