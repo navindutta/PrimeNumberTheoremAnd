@@ -4145,14 +4145,30 @@ theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
   have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
   have hc : 0 < Real.sqrt F / 4 := by positivity
   refine ⟨Real.sqrt F / 4, hc, ?_⟩
-  set c_tot := c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1
+  set c_tot := 2 * c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1
   refine Asymptotics.isBigO_iff.mpr ⟨c_tot, ?_⟩
-  filter_upwards [eventually_ge_atTop (16 / F)] with X hX_ge
+  filter_upwards [eventually_ge_atTop (Real.exp (16 / F))] with X hX_ge
   have hX_pos : 0 < X := by
-    have : 0 < 16 / F := div_pos (by norm_num) hF_pos
+    have : 0 < Real.exp (16 / F) := Real.exp_pos _
     linarith
+  have hX_log_ge : 16 / F ≤ Real.log X := (Real.le_log_iff_exp_le hX_pos).mpr hX_ge
   have h_norm : ‖(X : ℂ) * (Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X)) : ℂ)‖ =
       X * Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X)) := by
     rw [norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hX_pos.le, Real.norm_of_nonneg (by positivity)]
-  -- Endgame bounding of ||psi(X) - X|| by c_tot * X * exp(-c * sqrt(log X))
+  set ε := Real.exp (-(1 / 4 * Real.sqrt (F * Real.log X)))
+  set T := Real.exp (Real.sqrt (F * Real.log X))
+  set σ' := 1 - F / Real.sqrt (F * Real.log X)
+  have hT_gt3 : 3 < T := exp_sqrt_F_log_gt3 hX_log_ge hF_pos
+  have hε_in : ε ∈ Ioo 0 1 := epsilon_param_in_Ioo hX_log_ge hF_pos
+  have hX_gt3 : 3 < X := by
+    have h_exp_gt : 3 < Real.exp (16 / F) := by
+      have : 0 < 16 / F := div_pos (by norm_num) hF_pos
+      have : 16 / F > 16 := by
+        have : F < 1 := by rw [Fequ]; linarith [EinIoo.2]
+        have : 16 / 1 < 16 / F := (div_lt_div_iff_of_pos_left (by norm_num) zero_lt_one hF_pos).mpr (by linarith)
+        linarith
+      have : 16 / F + 1 ≤ Real.exp (16 / F) := Real.add_one_le_exp (16 / F)
+      linarith
+    linarith
+  have h_decay_eq := horizontal_contour_decay_eq X
   sorry
