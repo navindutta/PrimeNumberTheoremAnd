@@ -4118,6 +4118,17 @@ lemma psi_sub_id_bound_by_contours {SmoothingF : ℝ → ℝ} {ε X T σ' : ℝ}
                  "I1NewBound", "I2NewBound", "I3NewBound", "I4NewBound", "I5NewBound"])]
 theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
     (ChebyshevPsi - id) =O[atTop] (fun (x : ℝ) ↦ x * Real.exp (-c * Real.sqrt (Real.log x))) := by
+  have ⟨ν, ContDiffν, ν_nonneg', ν_supp, ν_massOne'⟩ := SmoothExistence
+  have ContDiff1ν : ContDiff ℝ 1 ν := ContDiffν.of_le (by simp)
+  have ν_nonneg : ∀ x > 0, 0 ≤ ν x := fun x _ ↦ ν_nonneg' x
+  have ν_massOne : ∫ x in Ioi 0, ν x / x = 1 := by
+    rwa [← MeasureTheory.integral_Ici_eq_integral_Ioi]
+  obtain ⟨c_close, c_close_pos, h_close⟩ := SmoothedChebyshevClose ContDiff1ν ν_supp ν_nonneg ν_massOne
+  obtain ⟨c₁, c₁_nonneg, hc₁⟩ := I1NewBound ν_supp ContDiff1ν
+  obtain ⟨c₂, c₂_nonneg, hc₂⟩ := I2NewBound ν_supp ContDiff1ν
+  obtain ⟨c₃, c₃_nonneg, hc₃⟩ := I3NewBound ν_supp ContDiff1ν
+  obtain ⟨c₄, c₄_nonneg, hc₄⟩ := I4NewBound ν_supp ContDiff1ν
+  obtain ⟨c₅, c₅_nonneg, hc₅⟩ := I5NewBound ν_supp ContDiff1ν
   have hc : 0 < Real.sqrt F / 4 := by
     have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
     positivity
