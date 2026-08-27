@@ -4023,6 +4023,45 @@ blueprint_comment /--
 \end{proof}
 -/
 
+lemma exp_sqrt_F_log_gt3 {x : ℝ} (hx : 16 / F ≤ Real.log x) (hF : 0 < F) :
+    3 < Real.exp (Real.sqrt (F * Real.log x)) := by
+  have h_prod : (4 : ℝ) ^ 2 ≤ F * Real.log x := by
+    have := (div_le_iff₀ hF).mp hx
+    linarith
+  have h_sqrt : 4 ≤ Real.sqrt (F * Real.log x) := by
+    have h16 : (4 : ℝ) = Real.sqrt ((4 : ℝ) ^ 2) := (Real.sqrt_sq (by norm_num)).symm
+    rw [h16]
+    exact Real.sqrt_le_sqrt h_prod
+  have h_exp : Real.exp 4 ≤ Real.exp (Real.sqrt (F * Real.log x)) :=
+    Real.exp_le_exp.mpr h_sqrt
+  have h_gt : 3 < Real.exp 4 := by
+    have h_ineq := Real.add_one_lt_exp (by norm_num : (4 : ℝ) ≠ 0)
+    linarith
+  linarith
+
+lemma epsilon_param_in_Ioo {x : ℝ} (hx : 16 / F ≤ Real.log x) (hF : 0 < F) :
+    Real.exp (-(1 / 4 * Real.sqrt (F * Real.log x))) ∈ Ioo (0 : ℝ) 1 := by
+  have h_prod : (4 : ℝ) ^ 2 ≤ F * Real.log x := by
+    have := (div_le_iff₀ hF).mp hx
+    linarith
+  have h_sqrt_pos : 0 < Real.sqrt (F * Real.log x) := by
+    have : 0 < (4 : ℝ) ^ 2 := by norm_num
+    have h_pos : 0 < F * Real.log x := this.trans_le h_prod
+    exact Real.sqrt_pos.mpr h_pos
+  have h_neg : -(1 / 4 * Real.sqrt (F * Real.log x)) < 0 := by
+    linarith
+  rw [mem_Ioo]
+  refine ⟨Real.exp_pos _, ?_⟩
+  exact (Real.exp_lt_one_iff).mpr h_neg
+
+lemma horizontal_contour_decay_eq (x : ℝ) :
+    x / (Real.exp (-(1 / 4 * Real.sqrt (F * Real.log x))) * Real.exp (1 / 2 * Real.sqrt (F * Real.log x))) =
+      x * Real.exp (-(1 / 4 * Real.sqrt (F * Real.log x))) := by
+  rw [← Real.exp_add]
+  have h_add : -(1 / 4 * Real.sqrt (F * Real.log x)) + 1 / 2 * Real.sqrt (F * Real.log x) =
+      1 / 4 * Real.sqrt (F * Real.log x) := by ring
+  rw [h_add, div_eq_mul_inv, Real.exp_neg]
+
 @[blueprint
   (title := "PrimeNumberTheorem")
   (statement := /--
