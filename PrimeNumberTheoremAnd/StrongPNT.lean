@@ -2983,11 +2983,25 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
     have h_bound_res : ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C_final * Real.log (2 + T) ^ 2 := by
       have h_C_small_le : C_small ≤ C_final := (le_max_left _ _).trans (le_max_right _ _)
       have h_alg := residue_algebra_bound T Tpos hF_pos C_res
-      have h_zeta_le : ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C_res := by
-        sorry
-      have h_step := h_zeta_le.trans h_alg
-      refine h_step.trans ?_
-      exact mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _)
+      by_cases hlogT : 0 < Real.log T
+      · have h_inv := norm_inv_sub_one_le σ t T hσ hF_pos hlogT
+        have h_ne_one : ((σ : ℂ) + t * I) ≠ 1 := by
+          intro h_eq
+          have h_re : ((σ : ℂ) + t * I).re = 1 := by rw [h_eq, one_re]
+          simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self, add_zero] at h_re
+          have h_lt : σ < 1 := by
+            rw [hσ]
+            have : 0 < F / Real.log T := div_pos hF_pos hlogT
+            linarith
+          linarith
+        by_cases h_ball : ((σ : ℂ) + t * I) ∈ Metric.ball (1 : ℂ) ε
+        · have h_in : ((σ : ℂ) + t * I) ∈ Metric.ball (1 : ℂ) ε \ {1} := ⟨h_ball, h_ne_one⟩
+          have h_res_bound := h_res ((σ : ℂ) + t * I) h_in
+          have h_step : ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C_res := by
+            linarith [h_res_bound, h_inv]
+          exact (h_step.trans h_alg).trans (mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _))
+        · sorry
+      · sorry
     exact h_bound_res
 
 
@@ -4014,4 +4028,8 @@ blueprint_comment /--
                  "I1NewBound", "I2NewBound", "I3NewBound", "I4NewBound", "I5NewBound"])]
 theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
     (ChebyshevPsi - id) =O[atTop] (fun (x : ℝ) ↦ x * Real.exp (-c * Real.sqrt (Real.log x))) := by
+  have hc : 0 < Real.sqrt F / 4 := by
+    have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
+    positivity
+  use Real.sqrt F / 4, hc
   sorry
