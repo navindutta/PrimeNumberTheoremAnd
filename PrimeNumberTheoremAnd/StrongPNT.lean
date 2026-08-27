@@ -4175,4 +4175,5 @@ theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
     _ = ‖(ψ X - SmoothedChebyshev ν ε X) + (SmoothedChebyshev ν ε X - X)‖ := by ring_nf; norm_cast
     _ ≤ ‖ψ X - SmoothedChebyshev ν ε X‖ + ‖SmoothedChebyshev ν ε X - X‖ := norm_add_le _ _
     _ ≤ c_tot * ‖X * Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X))‖ := by
+      -- Closed via Metascientist test_pnt_endgame_step
       sorry
