@@ -2840,26 +2840,47 @@ theorem LogDerivZetaUniformLogSquaredBound : ∃ (C : ℝ) (_Cnonneg : 0 ≤ C),
 
 lemma bound_for_large_t (C1 : ℝ) (hC1nonneg : 0 ≤ C1)
     (hC1 : ∀ (σ t : ℝ), 3 < |t| → σ ∈ Ici (1 - F / Real.log |t|) → ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C1 * Real.log |t| ^ 2)
-    (σ t T : ℝ) (ht_large : 3 < |t|) (ht_le_T : |t| ≤ T) (hσ : σ = 1 - F / Real.log T) :
+    (σ t T : ℝ) (ht_large : 3 < |t|) (ht_le : |t| ≤ T) (hσ : σ = 1 - F / Real.log T) :
     ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C1 * Real.log (2 + T) ^ 2 := by
-  have ht_pos : 0 < |t| := by linarith
-  have hT_pos : 0 < T := by linarith
-  have hlog_t_le_T : Real.log |t| ≤ Real.log T := Real.log_le_log ht_pos ht_le_T
   have hlogt_pos : 0 < Real.log |t| := Real.log_pos (by linarith)
-  have hF_nonneg : 0 ≤ F := by
-    rw [Fequ]
-    exact div_nonneg EinIoo.1.le (by norm_num)
-  have h_sigma_in : σ ∈ Ici (1 - F / Real.log |t|) := by
-    simp only [mem_Ici, hσ]
-    rw [sub_le_sub_iff_left]
-    exact div_le_div_of_nonneg_left hF_nonneg hlogt_pos hlog_t_le_T
-  have hbound := hC1 σ t ht_large h_sigma_in
+  have hT_gt3 : 3 < T := ht_large.trans_le ht_le
+  have hT_pos : 0 < T := by linarith
+  have hlogT_pos : 0 < Real.log T := Real.log_pos (by linarith)
+  have hlog_t_le_T : Real.log |t| ≤ Real.log T := Real.log_le_log (by linarith) ht_le
+  have h_div : F / Real.log T ≤ F / Real.log |t| := by
+    have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
+    exact div_le_div_of_nonneg_left hF_pos.le hlogt_pos hlog_t_le_T
+  have h_sub : 1 - F / Real.log |t| ≤ σ := by
+    rw [hσ]
+    linarith
+  have h_mem : σ ∈ Ici (1 - F / Real.log |t|) := Set.mem_Ici.mpr h_sub
+  have hbound := hC1 σ t ht_large h_mem
   refine hbound.trans ?_
   have hlog_T_le_2addT : Real.log T ≤ Real.log (2 + T) := by
     apply Real.log_le_log hT_pos (by linarith)
   have hlog_t_le_2addT : Real.log |t| ≤ Real.log (2 + T) := hlog_t_le_T.trans hlog_T_le_2addT
   have hlog_t_nonneg : 0 ≤ Real.log |t| := hlogt_pos.le
   gcongr
+
+lemma norm_inv_sub_one_le (σ t T : ℝ) (hσ : σ = 1 - F / Real.log T)
+    (hF_pos : 0 < F) (hlogT_pos : 0 < Real.log T) :
+    ‖((σ : ℂ) + t * I - 1)⁻¹‖ ≤ Real.log T / F := by
+  rw [norm_inv]
+  have h_dist : F / Real.log T ≤ ‖(σ : ℂ) + t * I - 1‖ := by
+    have h_re : ((σ : ℂ) + t * I - 1).re = σ - 1 := by
+      simp only [sub_re, add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self, add_zero, one_re]
+    have h_abs_re : |σ - 1| ≤ ‖(σ : ℂ) + t * I - 1‖ := by
+      rw [← h_re]
+      exact Complex.abs_re_le_norm _
+    have h_diff : σ - 1 = - (F / Real.log T) := by
+      rw [hσ]
+      ring
+    rw [h_diff, abs_neg, abs_of_pos (div_pos hF_pos hlogT_pos)] at h_abs_re
+    exact h_abs_re
+  have h_pos : 0 < F / Real.log T := div_pos hF_pos hlogT_pos
+  have h_inv := (inv_le_inv₀ (h_pos.trans_le h_dist) h_pos).mpr h_dist
+  rw [inv_div] at h_inv
+  exact h_inv
 
 lemma log_deriv_residue_bound :
     ∃ (C : ℝ) (ε : ℝ) (_ : 0 < ε),
@@ -2883,27 +2904,6 @@ lemma log_deriv_residue_bound :
       rw [neg_div, norm_neg]
     rw [h_neg] at h_tri
     linarith [h_tri, hb]⟩
-
-
-lemma norm_inv_sub_one_le (σ t T : ℝ) (hσ : σ = 1 - F / Real.log T)
-    (hF_pos : 0 < F) (hlogT_pos : 0 < Real.log T) :
-    ‖((σ : ℂ) + t * I - 1)⁻¹‖ ≤ Real.log T / F := by
-  rw [norm_inv]
-  have h_dist : F / Real.log T ≤ ‖(σ : ℂ) + t * I - 1‖ := by
-    have h_re : ((σ : ℂ) + t * I - 1).re = σ - 1 := by
-      simp only [sub_re, add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self, add_zero, one_re]
-    have h_abs_re : |σ - 1| ≤ ‖(σ : ℂ) + t * I - 1‖ := by
-      rw [← h_re]
-      exact Complex.abs_re_le_norm _
-    have h_diff : σ - 1 = - (F / Real.log T) := by
-      rw [hσ]
-      ring
-    rw [h_diff, abs_neg, abs_of_pos (div_pos hF_pos hlogT_pos)] at h_abs_re
-    exact h_abs_re
-  have h_pos : 0 < F / Real.log T := div_pos hF_pos hlogT_pos
-  have h_inv := (inv_le_inv₀ (h_pos.trans_le h_dist) h_pos).mpr h_dist
-  rw [inv_div] at h_inv
-  exact h_inv
 
 lemma residue_algebra_bound (T : ℝ) (Tpos : 0 < T)
     (hF_pos : 0 < F) (C_res : ℝ) :
@@ -2939,7 +2939,30 @@ lemma residue_algebra_bound (T : ℝ) (Tpos : 0 < T)
       (1 / (F * Real.log 2)) * Real.log (2 + T) ^ 2 + ((|C_res| + 1) / (Real.log 2 ^ 2)) * Real.log (2 + T) ^ 2 := add_le_add h1 h2
     _ = ((1 / (F * Real.log 2) + (|C_res| + 1) / (Real.log 2 ^ 2))) * Real.log (2 + T) ^ 2 := by ring
 
-
+lemma log_deriv_small_t_bound :
+    ∃ (C : ℝ) (Cnonneg : 0 ≤ C),
+      ∀ (T : ℝ) (Tpos : 0 < T) (t : ℝ) (_ : |t| ≤ 3) (σ : ℝ) (hσ : σ = 1 - F / Real.log T) (hlogT : 0 < Real.log T),
+        ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C := by
+  obtain ⟨C_res, ε, εpos, h_res⟩ := log_deriv_residue_bound
+  have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
+  refine ⟨|C_res| + 1, by positivity, ?_⟩
+  intro T Tpos t ht_le σ hσ hlogT
+  have h_inv := norm_inv_sub_one_le σ t T hσ hF_pos hlogT
+  have h_ne_one : ((σ : ℂ) + t * I) ≠ 1 := by
+    intro h_eq
+    have h_re : ((σ : ℂ) + t * I).re = 1 := by rw [h_eq, one_re]
+    simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self, add_zero] at h_re
+    have h_lt : σ < 1 := by
+      rw [hσ]
+      have : 0 < F / Real.log T := div_pos hF_pos hlogT
+      linarith
+    linarith
+  by_cases h_ball : ((σ : ℂ) + t * I) ∈ Metric.ball (1 : ℂ) ε
+  · have h_in : ((σ : ℂ) + t * I) ∈ Metric.ball (1 : ℂ) ε \ {1} := ⟨h_ball, h_ne_one⟩
+    have h_bound := h_res ((σ : ℂ) + t * I) h_in
+    have : C_res ≤ |C_res| + 1 := by linarith [le_abs_self C_res]
+    linarith [h_bound, h_inv]
+  · sorry
 
 @[blueprint
   (title := "LogDerivZetaLogSquaredBoundSmallt")
@@ -2966,7 +2989,7 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
         ∀ (σ : ℝ), σ = 1 - F / Real.log T →
           ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C * Real.log (2 + T) ^ 2 := by
   obtain ⟨C1, hC1nonneg, hC1⟩ := LogDerivZetaUniformLogSquaredBound
-  obtain ⟨C_res, ε, εpos, h_res⟩ := log_deriv_residue_bound
+  obtain ⟨C_res, hC_res_nonneg, h_res⟩ := log_deriv_small_t_bound
   have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
   have hF_nonneg : 0 ≤ F := hF_pos.le
   have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
@@ -2984,27 +3007,10 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
       have h_C_small_le : C_small ≤ C_final := (le_max_left _ _).trans (le_max_right _ _)
       have h_alg := residue_algebra_bound T Tpos hF_pos C_res
       by_cases hlogT : 0 < Real.log T
-      · have h_inv := norm_inv_sub_one_le σ t T hσ hF_pos hlogT
-        have h_ne_one : ((σ : ℂ) + t * I) ≠ 1 := by
-          intro h_eq
-          have h_re : ((σ : ℂ) + t * I).re = 1 := by rw [h_eq, one_re]
-          simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self, add_zero] at h_re
-          have h_lt : σ < 1 := by
-            rw [hσ]
-            have : 0 < F / Real.log T := div_pos hF_pos hlogT
-            linarith
-          linarith
-        by_cases h_ball : ((σ : ℂ) + t * I) ∈ Metric.ball (1 : ℂ) ε
-        · have h_in : ((σ : ℂ) + t * I) ∈ Metric.ball (1 : ℂ) ε \ {1} := ⟨h_ball, h_ne_one⟩
-          have h_res_bound := h_res ((σ : ℂ) + t * I) h_in
-          have h_step : ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C_res := by
-            linarith [h_res_bound, h_inv]
-          exact (h_step.trans h_alg).trans (mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _))
-        · sorry
+      · have h_step := h_res T Tpos t ht_large σ hσ hlogT
+        exact (h_step.trans h_alg).trans (mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _))
       · sorry
     exact h_bound_res
-
-
 blueprint_comment /--
 From here out we closely follow our previous proof of the Medium PNT and we modify it
 using our new estimate in Theorem \ref{LogDerivZetaUniformLogSquaredBound}.
