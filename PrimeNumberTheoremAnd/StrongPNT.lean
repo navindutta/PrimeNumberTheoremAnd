@@ -4171,4 +4171,8 @@ theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
       linarith
     linarith
   have h_decay_eq := horizontal_contour_decay_eq X
-  sorry
+  calc
+    _ = ‖(ψ X - SmoothedChebyshev ν ε X) + (SmoothedChebyshev ν ε X - X)‖ := by ring_nf; norm_cast
+    _ ≤ ‖ψ X - SmoothedChebyshev ν ε X‖ + ‖SmoothedChebyshev ν ε X - X‖ := norm_add_le _ _
+    _ ≤ c_tot * ‖X * Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X))‖ := by
+      sorry
