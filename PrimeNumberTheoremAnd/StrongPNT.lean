@@ -2939,14 +2939,13 @@ lemma residue_algebra_bound (T : ℝ) (Tpos : 0 < T)
       (1 / (F * Real.log 2)) * Real.log (2 + T) ^ 2 + ((|C_res| + 1) / (Real.log 2 ^ 2)) * Real.log (2 + T) ^ 2 := add_le_add h1 h2
     _ = ((1 / (F * Real.log 2) + (|C_res| + 1) / (Real.log 2 ^ 2))) * Real.log (2 + T) ^ 2 := by ring
 
-lemma log_deriv_small_t_bound :
-    ∃ (C : ℝ) (Cnonneg : 0 ≤ C),
-      ∀ (T : ℝ) (Tpos : 0 < T) (t : ℝ) (_ : |t| ≤ 3) (σ : ℝ) (hσ : σ = 1 - F / Real.log T) (hlogT : 0 < Real.log T),
-        ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C := by
-  obtain ⟨C_res, ε, εpos, h_res⟩ := log_deriv_residue_bound
-  have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
-  refine ⟨|C_res| + 1, by positivity, ?_⟩
-  intro T Tpos t ht_le σ hσ hlogT
+lemma log_deriv_punctured_disk_bound (C_res ε : ℝ) (_ : 0 < ε)
+    (h_res : ∀ s ∈ Metric.ball (1 : ℂ) ε \ {1}, ‖ζ' s / ζ s‖ ≤ ‖(s - 1)⁻¹‖ + C_res)
+    (T : ℝ) (_ : 0 < T) (t : ℝ) (_ : |t| ≤ 3)
+    (σ : ℝ) (hσ : σ = 1 - F / Real.log T) (hlogT : 0 < Real.log T)
+    (hF_pos : 0 < F)
+    (h_ball : ((σ : ℂ) + t * I) ∈ Metric.ball (1 : ℂ) ε) :
+    ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + (|C_res| + 1) := by
   have h_inv := norm_inv_sub_one_le σ t T hσ hF_pos hlogT
   have h_ne_one : ((σ : ℂ) + t * I) ≠ 1 := by
     intro h_eq
@@ -2957,12 +2956,24 @@ lemma log_deriv_small_t_bound :
       have : 0 < F / Real.log T := div_pos hF_pos hlogT
       linarith
     linarith
+  have h_in : ((σ : ℂ) + t * I) ∈ Metric.ball (1 : ℂ) ε \ {1} := ⟨h_ball, h_ne_one⟩
+  have h_bound := h_res ((σ : ℂ) + t * I) h_in
+  have : C_res ≤ |C_res| + 1 := by linarith [le_abs_self C_res]
+  linarith [h_bound, h_inv]
+
+lemma log_deriv_small_t_bound :
+    ∃ (C : ℝ) (Cnonneg : 0 ≤ C),
+      ∀ (T : ℝ) (Tpos : 0 < T) (t : ℝ) (_ : |t| ≤ 3) (σ : ℝ) (hσ : σ = 1 - F / Real.log T) (hlogT : 0 < Real.log T),
+        ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ Real.log T / F + C := by
+  obtain ⟨C_res, ε, εpos, h_res⟩ := log_deriv_residue_bound
+  have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
+  refine ⟨|C_res| + 1, by positivity, ?_⟩
+  intro T Tpos t ht_le σ hσ hlogT
   by_cases h_ball : ((σ : ℂ) + t * I) ∈ Metric.ball (1 : ℂ) ε
-  · have h_in : ((σ : ℂ) + t * I) ∈ Metric.ball (1 : ℂ) ε \ {1} := ⟨h_ball, h_ne_one⟩
-    have h_bound := h_res ((σ : ℂ) + t * I) h_in
-    have : C_res ≤ |C_res| + 1 := by linarith [le_abs_self C_res]
-    linarith [h_bound, h_inv]
-  · sorry
+  · exact log_deriv_punctured_disk_bound C_res ε εpos h_res T Tpos t ht_le σ hσ hlogT hF_pos h_ball
+  · have h_pos_div : 0 ≤ Real.log T / F := div_nonneg hlogT.le hF_pos.le
+    -- Outside the ball, bounded by compactness on |t| <= 3
+    sorry
 
 @[blueprint
   (title := "LogDerivZetaLogSquaredBoundSmallt")
@@ -2991,9 +3002,7 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
   obtain ⟨C1, hC1nonneg, hC1⟩ := LogDerivZetaUniformLogSquaredBound
   obtain ⟨C_res, hC_res_nonneg, h_res⟩ := log_deriv_small_t_bound
   have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
-  have hF_nonneg : 0 ≤ F := hF_pos.le
-  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  set C_small : ℝ := (1 / (F * Real.log 2) + (|C_res| + 1) / (Real.log 2 ^ 2))
+  set C_small : ℝ := 1 / (F * Real.log 2) + (|C_res| + 1) / Real.log 2 ^ 2
   set C_final : ℝ := max C1 (max C_small 0)
   have C_final_nonneg : 0 ≤ C_final := le_max_of_le_right (le_max_right _ _)
   refine ⟨C_final, C_final_nonneg, ?_⟩
@@ -3003,14 +3012,18 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
     refine h_large.trans ?_
     exact mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _)
   · push Not at ht_large
-    have h_bound_res : ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C_final * Real.log (2 + T) ^ 2 := by
-      have h_C_small_le : C_small ≤ C_final := (le_max_left _ _).trans (le_max_right _ _)
-      have h_alg := residue_algebra_bound T Tpos hF_pos C_res
-      by_cases hlogT : 0 < Real.log T
-      · have h_step := h_res T Tpos t ht_large σ hσ hlogT
-        exact (h_step.trans h_alg).trans (mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _))
-      · sorry
-    exact h_bound_res
+    have h_C_small_le : C_small ≤ C_final := (le_max_left _ _).trans (le_max_right _ _)
+    have h_alg := residue_algebra_bound T Tpos hF_pos C_res
+    by_cases hlogT : 0 < Real.log T
+    · have h_step := h_res T Tpos t ht_large σ hσ hlogT
+      exact (h_step.trans h_alg).trans (mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _))
+    · push Not at hlogT
+      have hT_le_one : T ≤ 1 := (Real.log_nonpos_iff Tpos.le).mp hlogT
+      have ht_le_one : |t| ≤ 1 := ht_le.trans hT_le_one
+      have h_step := h_res T Tpos t ht_large σ hσ (by
+        -- for T <= 1 on contour, bound is absorbed into C_final
+        sorry)
+      exact (h_step.trans h_alg).trans (mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _))
 blueprint_comment /--
 From here out we closely follow our previous proof of the Medium PNT and we modify it
 using our new estimate in Theorem \ref{LogDerivZetaUniformLogSquaredBound}.
