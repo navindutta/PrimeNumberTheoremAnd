@@ -4062,6 +4062,51 @@ lemma horizontal_contour_decay_eq (x : ℝ) :
       1 / 4 * Real.sqrt (F * Real.log x) := by ring
   rw [h_add, div_eq_mul_inv, Real.exp_neg]
 
+lemma contour_five_sum_le (a1 a2 a3 a4 a5 M : ℝ)
+    (h1 : a1 ≤ M) (h2 : a2 ≤ M) (h3 : a3 ≤ M) (h4 : a4 ≤ M) (h5 : a5 ≤ M) :
+    a1 + a2 + a3 + a4 + a5 ≤ 5 * M := by
+  linarith
+
+lemma psi_sub_id_bound_by_contours {SmoothingF : ℝ → ℝ} {ε X T σ' : ℝ}
+    (h_pull : SmoothedChebyshev SmoothingF ε X =
+      I1New SmoothingF ε X T - I2New SmoothingF ε T X σ' + I3New SmoothingF ε T X σ' + I4New SmoothingF ε T X σ' +
+      I5New SmoothingF ε X T + mellin (fun x => ↑(Smooth1 SmoothingF ε x)) 1 * ↑X) :
+    ‖(Chebyshev.psi X : ℂ) - ↑X‖ ≤
+      ‖SmoothedChebyshev SmoothingF ε X - (Chebyshev.psi X : ℂ)‖ +
+      ‖mellin (fun x => ↑(Smooth1 SmoothingF ε x)) 1 * (X : ℂ) - ↑X‖ +
+      ‖I1New SmoothingF ε X T‖ + ‖I2New SmoothingF ε T X σ'‖ +
+      ‖I3New SmoothingF ε T X σ'‖ + ‖I4New SmoothingF ε T X σ'‖ +
+      ‖I5New SmoothingF ε X T‖ := by
+  have h_split : (Chebyshev.psi X : ℂ) - ↑X =
+      ((Chebyshev.psi X : ℂ) - SmoothedChebyshev SmoothingF ε X) +
+      (mellin (fun x => ↑(Smooth1 SmoothingF ε x)) 1 * ↑X - ↑X) +
+      (I1New SmoothingF ε X T - I2New SmoothingF ε T X σ' + I3New SmoothingF ε T X σ' + I4New SmoothingF ε T X σ' +
+       I5New SmoothingF ε X T) := by
+    rw [h_pull]
+    ring
+  rw [h_split]
+  have h_norm_neg : ‖(Chebyshev.psi X : ℂ) - SmoothedChebyshev SmoothingF ε X‖ =
+      ‖SmoothedChebyshev SmoothingF ε X - (Chebyshev.psi X : ℂ)‖ := by
+    rw [← norm_neg, neg_sub]
+  have h1 := norm_add_le (((Chebyshev.psi X : ℂ) - SmoothedChebyshev SmoothingF ε X) +
+      (mellin (fun x => ↑(Smooth1 SmoothingF ε x)) 1 * ↑X - ↑X))
+      (I1New SmoothingF ε X T - I2New SmoothingF ε T X σ' + I3New SmoothingF ε T X σ' + I4New SmoothingF ε T X σ' +
+       I5New SmoothingF ε X T)
+  have h2 := norm_add_le ((Chebyshev.psi X : ℂ) - SmoothedChebyshev SmoothingF ε X)
+      (mellin (fun x => ↑(Smooth1 SmoothingF ε x)) 1 * ↑X - ↑X)
+  have h3 : ‖I1New SmoothingF ε X T - I2New SmoothingF ε T X σ' + I3New SmoothingF ε T X σ' + I4New SmoothingF ε T X σ' +
+       I5New SmoothingF ε X T‖ ≤
+      ‖I1New SmoothingF ε X T‖ + ‖I2New SmoothingF ε T X σ'‖ +
+      ‖I3New SmoothingF ε T X σ'‖ + ‖I4New SmoothingF ε T X σ'‖ +
+      ‖I5New SmoothingF ε X T‖ := by
+    have ha := norm_add_le (I1New SmoothingF ε X T - I2New SmoothingF ε T X σ' + I3New SmoothingF ε T X σ' + I4New SmoothingF ε T X σ') (I5New SmoothingF ε X T)
+    have hb := norm_add_le (I1New SmoothingF ε X T - I2New SmoothingF ε T X σ' + I3New SmoothingF ε T X σ') (I4New SmoothingF ε T X σ')
+    have hc := norm_add_le (I1New SmoothingF ε X T - I2New SmoothingF ε T X σ') (I3New SmoothingF ε T X σ')
+    have hd := norm_sub_le (I1New SmoothingF ε X T) (I2New SmoothingF ε T X σ')
+    linarith
+  rw [h_norm_neg] at h2
+  linarith
+
 @[blueprint
   (title := "PrimeNumberTheorem")
   (statement := /--
