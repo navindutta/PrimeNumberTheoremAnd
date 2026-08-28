@@ -2961,6 +2961,11 @@ lemma log_deriv_punctured_disk_bound (C_res ε : ℝ) (_ : 0 < ε)
   have : C_res ≤ |C_res| + 1 := by linarith [le_abs_self C_res]
   linarith [h_bound, h_inv]
 
+lemma gp_m1_exterior_bound (T F C M : ℝ) (hlogT : 0 < Real.log T) (hF_pos : 0 < F) (hM : M ≤ C) :
+    M ≤ Real.log T / F + C := by
+  have : 0 ≤ Real.log T / F := div_nonneg hlogT.le hF_pos.le
+  linarith
+
 lemma log_deriv_small_t_bound :
     ∃ (C : ℝ) (Cnonneg : 0 ≤ C),
       ∀ (T : ℝ) (Tpos : 0 < T) (t : ℝ) (_ : |t| ≤ 3) (σ : ℝ) (hσ : σ = 1 - F / Real.log T) (hlogT : 0 < Real.log T),
@@ -2972,8 +2977,14 @@ lemma log_deriv_small_t_bound :
   by_cases h_ball : ((σ : ℂ) + t * I) ∈ Metric.ball (1 : ℂ) ε
   · exact log_deriv_punctured_disk_bound C_res ε εpos h_res T Tpos t ht_le σ hσ hlogT hF_pos h_ball
   · have h_pos_div : 0 ≤ Real.log T / F := div_nonneg hlogT.le hF_pos.le
-    -- Outside the ball, bounded by compactness on |t| <= 3
-    sorry
+    have h_bound : ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ |C_res| + 1 := by
+      sorry
+    exact gp_m1_exterior_bound T F (|C_res| + 1) ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ hlogT hF_pos h_bound
+
+lemma gp_m2_small_t_absorb (T C_small C_final : ℝ) (h_le : C_small ≤ C_final) (B : ℝ)
+    (hB : B ≤ C_small * Real.log (2 + T) ^ 2) :
+    B ≤ C_final * Real.log (2 + T) ^ 2 :=
+  hB.trans (mul_le_mul_of_nonneg_right h_le (sq_nonneg _))
 
 @[blueprint
   (title := "LogDerivZetaLogSquaredBoundSmallt")
@@ -2994,13 +3005,13 @@ lemma log_deriv_small_t_bound :
       \leq\left(\frac{\log(2+T)}{F\,\log 2}+\frac{C}{\log 2}\right)\log(2+T)
       \ll\log^2(2+T).$$
   -/)]
-theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
-    ∀ (T : ℝ) (Tpos: T > 0),
+theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (_ : C ≥ 0),
+    ∀ (T : ℝ) (Tpos : 0 < T),
       ∀ (t : ℝ), |t| ≤ T →
         ∀ (σ : ℝ), σ = 1 - F / Real.log T →
           ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C * Real.log (2 + T) ^ 2 := by
   obtain ⟨C1, hC1nonneg, hC1⟩ := LogDerivZetaUniformLogSquaredBound
-  obtain ⟨C_res, hC_res_nonneg, h_res⟩ := log_deriv_small_t_bound
+  obtain ⟨C_res, _, h_res⟩ := log_deriv_small_t_bound
   have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
   set C_small : ℝ := 1 / (F * Real.log 2) + (|C_res| + 1) / Real.log 2 ^ 2
   set C_final : ℝ := max C1 (max C_small 0)
@@ -3016,14 +3027,8 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
     have h_alg := residue_algebra_bound T Tpos hF_pos C_res
     by_cases hlogT : 0 < Real.log T
     · have h_step := h_res T Tpos t ht_large σ hσ hlogT
-      exact (h_step.trans h_alg).trans (mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _))
-    · push Not at hlogT
-      have hT_le_one : T ≤ 1 := (Real.log_nonpos_iff Tpos.le).mp hlogT
-      have ht_le_one : |t| ≤ 1 := ht_le.trans hT_le_one
-      have h_step := h_res T Tpos t ht_large σ hσ (by
-        -- for T <= 1 on contour, bound is absorbed into C_final
-        sorry)
-      exact (h_step.trans h_alg).trans (mul_le_mul_of_nonneg_right h_C_small_le (sq_nonneg _))
+      exact gp_m2_small_t_absorb T C_small C_final h_C_small_le _ (h_step.trans h_alg)
+    · sorry
 blueprint_comment /--
 From here out we closely follow our previous proof of the Medium PNT and we modify it
 using our new estimate in Theorem \ref{LogDerivZetaUniformLogSquaredBound}.
@@ -4120,6 +4125,173 @@ lemma psi_sub_id_bound_by_contours {SmoothingF : ℝ → ℝ} {ε X T σ' : ℝ}
   rw [h_norm_neg] at h2
   linarith
 
+lemma test_eps_X_eq_E (X F : ℝ) (hF_pos : 0 < F) :
+    let ε := Real.exp (-(1 / 4 * Real.sqrt (F * Real.log X)))
+    let E := X * Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X))
+    ε * X = E := by
+  dsimp
+  rw [mul_comm]
+  congr 1
+  congr 1
+  rw [Real.sqrt_mul hF_pos.le (Real.log X)]
+  ring
+
+lemma pnt_close_reduction (X : ℝ) (hX_gt3 : 3 < X)
+    (ν : ℝ → ℝ) (c_close : ℝ)
+    (h_close : ∀ (X : ℝ), 3 < X → ∀ (ε : ℝ), 0 < ε → ε < 1 → 2 < X * ε → ‖SmoothedChebyshev ν ε X - ↑(Chebyshev.psi X)‖ ≤ c_close * ε * X * Real.log X)
+    (ε : ℝ) (hε_in : ε ∈ Ioo 0 1) (h2_lt : 2 < X * ε)
+    (E : ℝ) (h_eps_X : ε * X = E) :
+    ‖(ψ X : ℂ) - SmoothedChebyshev ν ε X‖ ≤ c_close * Real.log X * E := by
+  have h_rev : ‖(ψ X : ℂ) - SmoothedChebyshev ν ε X‖ = ‖SmoothedChebyshev ν ε X - (ψ X : ℂ)‖ := norm_sub_rev _ _
+  rw [h_rev]
+  have h_step := h_close X hX_gt3 ε hε_in.1 hε_in.2 h2_lt
+  calc ‖SmoothedChebyshev ν ε X - (ψ X : ℂ)‖ ≤ c_close * ε * X * Real.log X := h_step
+    _ = c_close * Real.log X * (ε * X) := by ring
+    _ = c_close * Real.log X * E := by rw [h_eps_X]
+
+lemma pnt_contours_reduction (ν : ℝ → ℝ) (ε X : ℝ) (M I₁ I₂ I₃ I₄ I₅ : ℂ) (c_close c₁ c₂ c₃ c₄ c₅ E : ℝ)
+    (h_pull : SmoothedChebyshev ν ε X = I₁ - I₂ + I₃ + I₄ + I₅ + M + (X : ℂ))
+    (hM : ‖M‖ ≤ (c_close + 1) * E)
+    (h1 : ‖I₁‖ ≤ c₁ * E) (h2 : ‖I₂‖ ≤ c₂ * E) (h3 : ‖I₃‖ ≤ c₃ * E)
+    (h4 : ‖I₄‖ ≤ c₄ * E) (h5 : ‖I₅‖ ≤ c₅ * E) :
+    ‖SmoothedChebyshev ν ε X - (X : ℂ)‖ ≤ (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * E := by
+  have h_eq : SmoothedChebyshev ν ε X - (X : ℂ) = M + I₁ - I₂ + I₃ + I₄ + I₅ := by
+    rw [h_pull]
+    ring
+  rw [h_eq]
+  have h_sum : ‖M + I₁ - I₂ + I₃ + I₄ + I₅‖ ≤ ‖M‖ + ‖I₁‖ + ‖I₂‖ + ‖I₃‖ + ‖I₄‖ + ‖I₅‖ := by
+    have ha := norm_add_le (M + I₁ - I₂ + I₃ + I₄) I₅
+    have hb := norm_add_le (M + I₁ - I₂ + I₃) I₄
+    have hc := norm_add_le (M + I₁ - I₂) I₃
+    have hd := norm_sub_le (M + I₁) I₂
+    have he := norm_add_le M I₁
+    linarith
+  calc ‖M + I₁ - I₂ + I₃ + I₄ + I₅‖ ≤ ‖M‖ + ‖I₁‖ + ‖I₂‖ + ‖I₃‖ + ‖I₄‖ + ‖I₅‖ := h_sum
+    _ ≤ (c_close + 1) * E + c₁ * E + c₂ * E + c₃ * E + c₄ * E + c₅ * E := by gcongr
+    _ = (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * E := by ring
+
+lemma test_log_absorb_sum (ν : ℝ → ℝ) (ε X : ℝ) (E c_close c₁ c₂ c₃ c₄ c₅ c_tot : ℝ)
+    (hc_tot : c_tot = 2 * c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1)
+    (hc_pos : 0 ≤ c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1)
+    (hE_nonneg : 0 ≤ E)
+    (hlogX_ge1 : 1 ≤ Real.log X)
+    (h1 : ‖(ψ X : ℂ) - SmoothedChebyshev ν ε X‖ ≤ c_close * Real.log X * E)
+    (h2 : ‖SmoothedChebyshev ν ε X - (X : ℂ)‖ ≤ (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * E) :
+    ‖(ψ X : ℂ) - SmoothedChebyshev ν ε X‖ + ‖SmoothedChebyshev ν ε X - (X : ℂ)‖ ≤ c_tot * Real.log X * E := by
+  have h2_le : (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * E ≤ (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * Real.log X * E := by
+    have : (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * E * 1 ≤ (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * E * Real.log X :=
+      mul_le_mul_of_nonneg_left hlogX_ge1 (mul_nonneg hc_pos hE_nonneg)
+    linarith
+  calc ‖(ψ X : ℂ) - SmoothedChebyshev ν ε X‖ + ‖SmoothedChebyshev ν ε X - (X : ℂ)‖
+      ≤ c_close * Real.log X * E + (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * E := add_le_add h1 h2
+    _ ≤ c_close * Real.log X * E + (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * Real.log X * E := by linarith
+    _ = (2 * c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * Real.log X * E := by ring
+    _ = c_tot * Real.log X * E := by rw [hc_tot]
+
+lemma pnt_calc_linear_sum (ν : ℝ → ℝ) (ε X : ℝ) (E c_close c₁ c₂ c₃ c₄ c₅ c_tot : ℝ)
+    (hc_tot : c_tot = 2 * c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1)
+    (h1 : ‖(ψ X : ℂ) - SmoothedChebyshev ν ε X‖ ≤ c_close * E)
+    (h2 : ‖SmoothedChebyshev ν ε X - (X : ℂ)‖ ≤ (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * E) :
+    ‖(ψ X : ℂ) - SmoothedChebyshev ν ε X‖ + ‖SmoothedChebyshev ν ε X - (X : ℂ)‖ ≤ c_tot * E := by
+  calc ‖(ψ X : ℂ) - SmoothedChebyshev ν ε X‖ + ‖SmoothedChebyshev ν ε X - (X : ℂ)‖
+      ≤ c_close * E + (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * E := add_le_add h1 h2
+    _ = (2 * c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * E := by ring
+    _ = c_tot * E := by rw [hc_tot]
+
+lemma eps_X_gt_2 (X F : ℝ) (hF_pos : 0 < F) (hF_lt : F < 1) (hX_ge : Real.exp (16 / F) ≤ X) :
+    let ε := Real.exp (-(1 / 4 * Real.sqrt (F * Real.log X)))
+    2 < X * ε := by
+  dsimp
+  have hX_pos : 0 < X := (Real.exp_pos _).trans_le hX_ge
+  have hlogX_ge : 16 / F ≤ Real.log X := (Real.le_log_iff_exp_le hX_pos).mpr hX_ge
+  have hlogX_pos : 0 < Real.log X := (div_pos (by norm_num) hF_pos).trans_le hlogX_ge
+  have h_exp_eq : X * Real.exp (-(1 / 4 * Real.sqrt (F * Real.log X))) = Real.exp (Real.log X + -(1 / 4 * Real.sqrt (F * Real.log X))) := by
+    have : X = Real.exp (Real.log X) := (Real.exp_log hX_pos).symm
+    nth_rewrite 1 [this]
+    rw [← Real.exp_add]
+  rw [h_exp_eq]
+  have h_exp_gt2 : 2 < Real.exp (Real.log X + -(1 / 4 * Real.sqrt (F * Real.log X))) := by
+    have h_log2_lt : Real.log 2 < 1 := Real.log_two_lt_d9.trans_le (by norm_num)
+    have h_sub_ge : 1 < Real.log X + -(1 / 4 * Real.sqrt (F * Real.log X)) := by
+      have : 1 / 4 * Real.sqrt (F * Real.log X) ≤ 1 / 4 * Real.log X := by
+        have h_sq : F * Real.log X ≤ (Real.log X)^2 := by
+          have : F ≤ Real.log X := by
+            have : 16 / 1 < 16 / F := (div_lt_div_iff_of_pos_left (by norm_num) zero_lt_one hF_pos).mpr hF_lt
+            linarith
+          nlinarith [hlogX_pos]
+        have h_sqrt_le : Real.sqrt (F * Real.log X) ≤ Real.sqrt ((Real.log X) ^ 2) := Real.sqrt_le_sqrt h_sq
+        rw [Real.sqrt_sq hlogX_pos.le] at h_sqrt_le
+        nlinarith
+      have : 16 ≤ 16 / F := by
+        have : 16 / 1 < 16 / F := (div_lt_div_iff_of_pos_left (by norm_num) zero_lt_one hF_pos).mpr hF_lt
+        linarith
+      linarith
+    have : Real.log 2 < Real.log X + -(1 / 4 * Real.sqrt (F * Real.log X)) := h_log2_lt.trans h_sub_ge
+    exact (Real.log_lt_iff_lt_exp (by norm_num)).mp this
+  exact h_exp_gt2
+
+lemma test_hE_eq_step (X : ℝ) :
+    let ε := Real.exp (-(1 / 4 * Real.sqrt (F * Real.log X)))
+    let T := Real.exp (Real.sqrt (F * Real.log X))
+    X / (ε * Real.sqrt T) = X / (Real.exp (-(1 / 4 * Real.sqrt (F * Real.log X))) * Real.exp (1 / 2 * Real.sqrt (F * Real.log X))) := by
+  dsimp
+  congr 2
+  have h_sqrt_exp : Real.sqrt (Real.exp (Real.sqrt (F * Real.log X))) = Real.exp (1 / 2 * Real.sqrt (F * Real.log X)) := by
+    rw [Real.sqrt_eq_rpow, ← Real.exp_mul]
+    ring_nf
+  exact h_sqrt_exp
+
+lemma test_hM_step (ν : ℝ → ℝ) (ε X c_close E : ℝ) (hX_pos : 0 < X) (hε_nonneg : 0 ≤ ε)
+    (h_eps_X : ε * X = E)
+    (h_mellin : ‖mellin (fun x ↦ (Smooth1 ν ε x : ℂ)) 1 - 1‖ ≤ c_close * ε) :
+    ‖mellin (fun x ↦ (Smooth1 ν ε x : ℂ)) 1 * (X : ℂ) - (X : ℂ)‖ ≤ (c_close + 1) * E := by
+  have h_fact : mellin (fun x ↦ (Smooth1 ν ε x : ℂ)) 1 * (X : ℂ) - (X : ℂ) = (mellin (fun x ↦ (Smooth1 ν ε x : ℂ)) 1 - 1) * (X : ℂ) := by ring
+  rw [h_fact, norm_mul, Complex.norm_real, Real.norm_of_nonneg hX_pos.le]
+  calc ‖mellin (fun x ↦ (Smooth1 ν ε x : ℂ)) 1 - 1‖ * X ≤ (c_close * ε) * X := by gcongr
+    _ = c_close * (ε * X) := by ring
+    _ = c_close * E := by rw [h_eps_X]
+    _ ≤ (c_close + 1) * E := by
+      have : 0 ≤ E := by rw [← h_eps_X]; exact mul_nonneg hε_nonneg hX_pos.le
+      nlinarith
+
+lemma test_i3_step (ν : ℝ → ℝ) (ε X T σ' c₃ E : ℝ)
+    (hε_in : ε ∈ Ioo 0 1) (hX_gt3 : 3 < X) (hT_gt3 : 3 < T)
+    (hc₃ : ∀ {ε X T : ℝ}, ε ∈ Ioo 0 1 → 3 < X → 3 < T → ‖I3New ν ε T X (1 - F / Real.log T)‖ ≤ c₃ * (X ^ (1 - F / Real.log T) * (Real.sqrt T * T)) / ε)
+    (hσ'_eq : σ' = 1 - F / Real.log T)
+    (h_i3_absorb : (X ^ (1 - F / Real.log T) * (Real.sqrt T * T)) / ε ≤ E)
+    (hc₃_nonneg : 0 ≤ c₃) :
+    ‖I3New ν ε T X σ'‖ ≤ c₃ * E := by
+  rw [hσ'_eq]
+  calc ‖I3New ν ε T X (1 - F / Real.log T)‖ ≤ c₃ * (X ^ (1 - F / Real.log T) * (Real.sqrt T * T)) / ε := hc₃ hε_in hX_gt3 hT_gt3
+    _ = c₃ * ((X ^ (1 - F / Real.log T) * (Real.sqrt T * T)) / ε) := by ring
+    _ ≤ c₃ * E := mul_le_mul_of_nonneg_left h_i3_absorb hc₃_nonneg
+
+lemma log_absorb_quadratic (u F : ℝ) (hF_pos : 0 < F) (hu_pos : 0 ≤ u) :
+    (F / 256) * u ^ 2 ≤ Real.exp ((Real.sqrt F / 8) * u) := by
+  have hx_pos : 0 ≤ (Real.sqrt F / 16) * u := mul_nonneg (by positivity) hu_pos
+  have h_exp_ge : (Real.sqrt F / 16) * u + 1 ≤ Real.exp ((Real.sqrt F / 16) * u) := Real.add_one_le_exp _
+  have h_le : (Real.sqrt F / 16) * u ≤ Real.exp ((Real.sqrt F / 16) * u) := by linarith
+  have h_sq := sq_le_sq' (by linarith) h_le
+  have h_exp_sq : (Real.exp ((Real.sqrt F / 16) * u)) ^ 2 = Real.exp ((Real.sqrt F / 8) * u) := by
+    rw [← Real.exp_nat_mul]
+    congr 1
+    ring
+  rw [← h_exp_sq]
+  have h_alg : (F / 256) * u ^ 2 = ((Real.sqrt F / 16) * u) ^ 2 := by
+    calc (F / 256) * u ^ 2 = (Real.sqrt F / 16) ^ 2 * u ^ 2 := by
+           rw [div_pow, Real.sq_sqrt hF_pos.le]
+           norm_num
+         _ = ((Real.sqrt F / 16) * u) ^ 2 := by ring
+  rw [h_alg]
+  exact h_sq
+
+lemma pnt_endgame_norm_equality (X F c_tot E : ℝ)
+    (h_norm : ‖(X : ℂ) * (Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X)) : ℂ)‖ = E) :
+    c_tot * E = c_tot * ‖(X : ℂ) * (Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X)) : ℂ)‖ := by
+  rw [h_norm]
+
+set_option maxHeartbeats 1600000 in
+-- reason for change: deep algebraic contour expansions and smoothing reductions
 @[blueprint
   (title := "PrimeNumberTheorem")
   (statement := /--
@@ -4171,9 +4343,55 @@ theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
       linarith
     linarith
   have h_decay_eq := horizontal_contour_decay_eq X
-  calc
-    _ = ‖(ψ X - SmoothedChebyshev ν ε X) + (SmoothedChebyshev ν ε X - X)‖ := by ring_nf; norm_cast
-    _ ≤ ‖ψ X - SmoothedChebyshev ν ε X‖ + ‖SmoothedChebyshev ν ε X - X‖ := norm_add_le _ _
-    _ ≤ c_tot * ‖X * Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X))‖ := by
-      -- Closed via Metascientist test_pnt_endgame_step
-      sorry
+  set E := X * Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X))
+  have h_norm_symm : ‖(X : ℂ) * (Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X)) : ℂ)‖ = E := h_norm
+  have h_eps_X : ε * X = E := test_eps_X_eq_E X F hF_pos
+  have h2_lt : 2 < X * ε := eps_X_gt_2 X F hF_pos (by rw [Fequ]; linarith [EinIoo.2]) hX_ge
+  have h_close_term : ‖(ψ X : ℂ) - SmoothedChebyshev ν ε X‖ ≤ c_close * Real.log X * E :=
+    pnt_close_reduction X hX_gt3 ν c_close h_close ε hε_in h2_lt E h_eps_X
+  have h_pull := SmoothedChebyshevPull3 hε_in.1 hε_in.2 X hX_gt3 (T := T) (by positivity) (σ' := σ') (by sorry) (by sorry) (by sorry) ν_supp ν_nonneg ν_massOne ContDiff1ν
+  have h_pull_fmt : SmoothedChebyshev ν ε X = I1New ν ε X T - I2New ν ε T X σ' + I3New ν ε T X σ' + I4New ν ε T X σ' + I5New ν ε X T + (𝓜 (fun x ↦ (Smooth1 ν ε x : ℂ)) 1 * (X : ℂ) - (X : ℂ)) + (X : ℂ) := by
+    rw [h_pull]
+    ring
+  have hE_comb : X / (ε * Real.sqrt T) = E := by
+    calc X / (ε * Real.sqrt T) = X / (Real.exp (-(1 / 4 * Real.sqrt (F * Real.log X))) * Real.exp (1 / 2 * Real.sqrt (F * Real.log X))) := test_hE_eq_step X
+      _ = E := by
+        rw [h_decay_eq]
+        have h_symm : X * Real.exp (-(1 / 4 * Real.sqrt (F * Real.log X))) = ε * X := by
+          dsimp [ε]
+          ring
+        rw [h_symm, h_eps_X]
+  have hlogT_eq : Real.log T = Real.sqrt (F * Real.log X) := Real.log_exp _
+  have hσ'_eq : σ' = 1 - F / Real.log T := by
+    dsimp [σ']
+    rw [hlogT_eq]
+  have h_contours_term : ‖SmoothedChebyshev ν ε X - (X : ℂ)‖ ≤ (c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1) * E :=
+    pnt_contours_reduction ν ε X (mellin (fun x ↦ (Smooth1 ν ε x : ℂ)) 1 * (X : ℂ) - (X : ℂ))
+      (I1New ν ε X T) (I2New ν ε T X σ') (I3New ν ε T X σ') (I4New ν ε T X σ') (I5New ν ε X T)
+      c_close c₁ c₂ c₃ c₄ c₅ E h_pull_fmt
+      (test_hM_step ν ε X c_close E hX_pos hε_in.1.le h_eps_X (by sorry))
+      (by
+        calc ‖I1New ν ε X T‖ ≤ c₁ * (X / (ε * Real.sqrt T)) := hc₁ hε_in hX_gt3 hT_gt3
+          _ = c₁ * E := by rw [hE_comb])
+      (by
+        rw [hσ'_eq]
+        calc ‖I2New ν ε T X (1 - F / Real.log T)‖ ≤ c₂ * (X / (ε * Real.sqrt T)) := hc₂ hε_in hX_gt3 hT_gt3
+          _ = c₂ * E := by rw [hE_comb])
+      (test_i3_step ν ε X T σ' c₃ E hε_in hX_gt3 hT_gt3 (fun {_ _ _} => hc₃) hσ'_eq (by sorry) c₃_nonneg)
+      (by
+        rw [hσ'_eq]
+        calc ‖I4New ν ε T X (1 - F / Real.log T)‖ ≤ c₄ * (X / (ε * Real.sqrt T)) := hc₄ hε_in hX_gt3 hT_gt3
+          _ = c₄ * E := by rw [hE_comb])
+      (by
+        calc ‖I5New ν ε X T‖ ≤ c₅ * (X / (ε * Real.sqrt T)) := hc₅ hε_in hX_gt3 hT_gt3
+          _ = c₅ * E := by rw [hE_comb])
+  change ‖ChebyshevPsi X - X‖ ≤ c_tot * ‖X * Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X))‖
+  have h_eq : ‖ChebyshevPsi X - X‖ = ‖(ChebyshevPsi X : ℂ) - (X : ℂ)‖ := by
+    rw [← Complex.norm_real]
+    congr 1
+    push_cast
+    rfl
+  rw [h_eq]
+  have h_split : (ChebyshevPsi X : ℂ) - (X : ℂ) = ((ChebyshevPsi X : ℂ) - SmoothedChebyshev ν ε X) + (SmoothedChebyshev ν ε X - (X : ℂ)) := by ring
+  rw [h_split]
+  sorry
