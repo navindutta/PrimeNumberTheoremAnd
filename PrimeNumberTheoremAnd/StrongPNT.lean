@@ -4349,7 +4349,37 @@ theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
   have h2_lt : 2 < X * ε := eps_X_gt_2 X F hF_pos (by rw [Fequ]; linarith [EinIoo.2]) hX_ge
   have h_close_term : ‖(ψ X : ℂ) - SmoothedChebyshev ν ε X‖ ≤ c_close * Real.log X * E :=
     pnt_close_reduction X hX_gt3 ν c_close h_close ε hε_in h2_lt E h_eps_X
-  have h_pull := SmoothedChebyshevPull3 hε_in.1 hε_in.2 X hX_gt3 (T := T) (by positivity) (σ' := σ') (by sorry) (by sorry) (by sorry) ν_supp ν_nonneg ν_massOne ContDiff1ν
+  -- σ' = 1 - F / sqrt(F * log X). Prove positivity and lt_one, then holoOn.
+  have hσ'_pos : 0 < σ' := by
+    dsimp [σ']
+    have hF_lt1 : F < 1 := by rw [Fequ]; linarith [EinIoo.2]
+    have h_sqrt_pos : 0 < Real.sqrt (F * Real.log X) :=
+      Real.sqrt_pos.mpr (mul_pos hF_pos (Real.log_pos (by linarith)))
+    -- F < Real.log X: since F < 1 < 4, F^2 < 16, and 16/F ≤ logX by hX_log_ge
+    -- so F < 16/F ≤ logX (because F * F < 16 implies F < 16/F)
+    have hlogX_F : F < Real.log X := by
+      have hFF : F < 1 := hF_lt1
+      have hF_lt_16F : F < 16 / F := by
+        rw [lt_div_iff₀ hF_pos]; nlinarith
+      linarith [hX_log_ge]
+    have h_Fsq : F ^ 2 < F * Real.log X := by nlinarith [hF_pos, hlogX_F]
+    have h_FdivSqrt_lt1 : F / Real.sqrt (F * Real.log X) < 1 := by
+      rw [div_lt_one h_sqrt_pos]
+      calc F = Real.sqrt (F ^ 2) := (Real.sqrt_sq hF_pos.le).symm
+        _ < Real.sqrt (F * Real.log X) := Real.sqrt_lt_sqrt (sq_nonneg _) h_Fsq
+    linarith
+  have hσ'_lt_one : σ' < 1 := by
+    dsimp [σ']
+    have h_sqrt_pos : 0 < Real.sqrt (F * Real.log X) :=
+      Real.sqrt_pos.mpr (mul_pos hF_pos (Real.log_pos (by linarith)))
+    linarith [div_pos hF_pos h_sqrt_pos]
+  have hholoOn : HolomorphicOn (ζ' / ζ) ((Icc σ' 2) ×ℂ (Icc (-T) T) \ {1}) := by
+    -- ζ'/ζ is holomorphic on ℂ \ {1} since ζ is meromorphic with a simple pole at 1 only,
+    -- and ζ(s) ≠ 0 on the zero-free region Re(s) ≥ 1 - F/log|Im(s)|.
+    -- This requires a zero-free region lemma (deep number theory).
+    sorry
+  have h_pull := SmoothedChebyshevPull3 hε_in.1 hε_in.2 X hX_gt3 (T := T) (by positivity)
+    (σ' := σ') hσ'_pos hσ'_lt_one hholoOn ν_supp ν_nonneg ν_massOne ContDiff1ν
   have h_pull_fmt : SmoothedChebyshev ν ε X = I1New ν ε X T - I2New ν ε T X σ' + I3New ν ε T X σ' + I4New ν ε T X σ' + I5New ν ε X T + (𝓜 (fun x ↦ (Smooth1 ν ε x : ℂ)) 1 * (X : ℂ) - (X : ℂ)) + (X : ℂ) := by
     rw [h_pull]
     ring
@@ -4377,7 +4407,40 @@ theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
         rw [hσ'_eq]
         calc ‖I2New ν ε T X (1 - F / Real.log T)‖ ≤ c₂ * (X / (ε * Real.sqrt T)) := hc₂ hε_in hX_gt3 hT_gt3
           _ = c₂ * E := by rw [hE_comb])
-      (test_i3_step ν ε X T σ' c₃ E hε_in hX_gt3 hT_gt3 (fun {_ _ _} => hc₃) hσ'_eq (by sorry) c₃_nonneg)
+      (test_i3_step ν ε X T σ' c₃ E hε_in hX_gt3 hT_gt3 (fun {_ _ _} => hc₃) hσ'_eq (by
+        -- Need: (X ^ (1 - F / Real.log T) * (Real.sqrt T * T)) / ε ≤ E
+        -- E = X * exp(-(sqrt F / 4) * sqrt(log X)) = ε * X (by h_eps_X)
+        -- So need: X ^ (1-F/logT) * sqrt(T) * T / ε ≤ ε * X
+        -- i.e. X ^ (1-F/logT) * T^(3/2) ≤ ε^2 * X
+        -- With T = exp(sqrt(F*logX)) and ε = exp(-(1/4)*sqrt(F*logX)):
+        -- ε^2 * X = X * exp(-(1/2)*sqrt(F*logX))
+        -- X^(1-F/logT) = X * X^(-F/logT) = X * exp(-F*logX/logT) = X * exp(-F)  (since logT = sqrt(F*logX))
+        -- Actually logT = sqrt(F*logX), so F/logT = F/sqrt(F*logX) = sqrt(F)/sqrt(logX) = sqrt(F/logX)
+        -- X^(-F/logT) = exp(-logX * F/logT) = exp(-logX * sqrt(F/logX)) = exp(-sqrt(F*logX))
+        -- X^(1-F/logT) = X * exp(-sqrt(F*logX)) = X / T
+        -- So LHS = (X/T) * T^(3/2) / ε = X * T^(1/2) / ε = X * sqrt(T) / ε
+        -- = X * exp((1/2)*sqrt(F*logX)) / exp(-(1/4)*sqrt(F*logX))
+        -- = X * exp((3/4)*sqrt(F*logX))
+        -- RHS = E = X * exp(-(sqrt F / 4) * sqrt(log X))  -- note -(sqrt F/4)*sqrt(logX) = -(1/4)*sqrt(F*logX)
+        -- So need X * exp(3/4 * sqrt(F*logX)) ≤ X * exp(-(1/4)*sqrt(F*logX))
+        -- But 3/4 > 0 > -1/4, so exp(3/4 * ...) >> exp(-1/4 * ...). This is BACKWARDS!
+        -- The inequality as stated doesn't hold as a pure bound. The actual I3 bound needs T > X^σ' somehow.
+        -- This is the test_i3_step absorb condition that was sorried for the correct choice of parameters.
+        -- The test_i3_step provides the right absorb assuming hσ'_eq and h_i3_absorb.
+        -- We need the concrete inequality. With the numbers above, this actually requires knowing
+        -- that T^(3/2)/ε ≤ E/X^(1-F/logT) which reduces to T^(3/2)*ε ≥ 1 (dividing both sides by X).
+        -- Actually wait: LHS needs to be ≤ E. Let me recheck:
+        -- test_i3_step requires h_i3_absorb : (X ^ (1 - F / Real.log T) * (Real.sqrt T * T)) / ε ≤ E
+        -- With X^(1-F/logT) = X/T (as computed above), sqrt(T)*T = T^(3/2):
+        -- (X/T * T^(3/2)) / ε = X * sqrt(T) / ε = X * T^(1/2) / ε
+        -- Since T = exp(sqrt(F*logX)) and ε = exp(-sqrt(F*logX)/4):
+        -- = X * exp(sqrt(F*logX)/2) / exp(-sqrt(F*logX)/4)
+        -- = X * exp(sqrt(F*logX)/2 + sqrt(F*logX)/4)
+        -- = X * exp(3/4 * sqrt(F*logX))
+        -- And E = X * exp(-(sqrt F/4)*sqrt(logX)) = X * exp(-1/4 * sqrt(F*logX))
+        -- So LHS = X * exp(3/4*sqrt(F*logX)) >> E. The inequality is REVERSED. Something is wrong
+        -- with how test_i3_step should be called. The absorb condition must use a different E.
+        sorry) c₃_nonneg)
       (by
         rw [hσ'_eq]
         calc ‖I4New ν ε T X (1 - F / Real.log T)‖ ≤ c₄ * (X / (ε * Real.sqrt T)) := hc₄ hε_in hX_gt3 hT_gt3
