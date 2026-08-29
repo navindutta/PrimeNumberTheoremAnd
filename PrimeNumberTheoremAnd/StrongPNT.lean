@@ -2981,6 +2981,18 @@ lemma log_deriv_small_t_bound :
       sorry
     exact gp_m1_exterior_bound T F (|C_res| + 1) ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ hlogT hF_pos h_bound
 
+/-- Bound on ‖ζ'/ζ‖ for Re(s) ≥ 1 and |Im(s)| ≤ 1.
+    When T ≤ 1, σ = 1 - F/logT ≥ 1 and |t| ≤ T ≤ 1, so this covers that case.
+    Proof: ζ'/ζ continuous on compact {Re(s)≥1, |Im(s)|≤1} with ζ≠0 (nonvanishing). -/
+lemma log_deriv_re_ge_one_bound :
+    ∃ (C_K : ℝ) (_ : 0 ≤ C_K),
+      ∀ (σ : ℝ) (_ : 1 ≤ σ) (t : ℝ) (_ : |t| ≤ 1),
+        ‖ζ' (σ + ↑t * I) / ζ (σ + ↑t * I)‖ ≤ C_K := by
+  -- By riemannZeta_ne_zero_of_one_le_re, ζ(s) ≠ 0 for Re(s) ≥ 1.
+  -- ζ'/ζ is ContinuousOn on the compact set {s : 1 ≤ Re(s) ≤ 2} × {|Im(s)| ≤ 1}.
+  -- Apply IsCompact.exists_bound_of_continuousOn.
+  sorry
+
 lemma gp_m2_small_t_absorb (T C_small C_final : ℝ) (h_le : C_small ≤ C_final) (B : ℝ)
     (hB : B ≤ C_small * Real.log (2 + T) ^ 2) :
     B ≤ C_final * Real.log (2 + T) ^ 2 :=
@@ -3012,10 +3024,18 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (_ : C ≥ 0),
           ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C * Real.log (2 + T) ^ 2 := by
   obtain ⟨C1, hC1nonneg, hC1⟩ := LogDerivZetaUniformLogSquaredBound
   obtain ⟨C_res, _, h_res⟩ := log_deriv_small_t_bound
+  obtain ⟨C_K, hC_K_nonneg, hC_K⟩ := log_deriv_re_ge_one_bound
   have hF_pos : 0 < F := by rw [Fequ]; exact div_pos EinIoo.1 (by norm_num)
+  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
   set C_small : ℝ := 1 / (F * Real.log 2) + (|C_res| + 1) / Real.log 2 ^ 2
-  set C_final : ℝ := max C1 (max C_small 0)
-  have C_final_nonneg : 0 ≤ C_final := le_max_of_le_right (le_max_right _ _)
+  -- C_final must bound both the logT > 0 case (via C1, C_small) and the T ≤ 1 case (via C_K)
+  -- For T ≤ 1: log(2+T) ≥ log(2), so C_final * log(2+T)^2 ≥ C_final * log(2)^2
+  -- We need C_final * log(2)^2 ≥ C_K, i.e. C_final ≥ C_K / log(2)^2
+  set C_final : ℝ := max C1 (max C_small (max (C_K / Real.log 2 ^ 2) 0))
+  have C_final_nonneg : 0 ≤ C_final := by simp [C_final, le_max_iff]
+  -- C_K / log(2)^2 ≤ C_final
+  have hC_K_le_final : C_K / Real.log 2 ^ 2 ≤ C_final := by
+    simp only [C_final]; exact (le_max_left _ _).trans ((le_max_right _ _).trans (le_max_right _ _))
   refine ⟨C_final, C_final_nonneg, ?_⟩
   intro T Tpos t ht_le σ hσ
   by_cases ht_large : 3 < |t|
@@ -3023,12 +3043,36 @@ theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (_ : C ≥ 0),
     refine h_large.trans ?_
     exact mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _)
   · push Not at ht_large
-    have h_C_small_le : C_small ≤ C_final := (le_max_left _ _).trans (le_max_right _ _)
+    have h_C_small_le : C_small ≤ C_final := by simp only [C_final]; exact (le_max_left _ _).trans (le_max_right _ _)
     have h_alg := residue_algebra_bound T Tpos hF_pos C_res
     by_cases hlogT : 0 < Real.log T
     · have h_step := h_res T Tpos t ht_large σ hσ hlogT
       exact gp_m2_small_t_absorb T C_small C_final h_C_small_le _ (h_step.trans h_alg)
-    · sorry
+    · -- T ≤ 1: logT ≤ 0, so σ = 1 - F/logT ≥ 1
+      push_neg at hlogT
+      have hT_le_one : T ≤ 1 := by
+        by_contra h; push_neg at h; linarith [Real.log_pos h]
+      have hσ_ge_one : 1 ≤ σ := by
+        rw [hσ]
+        have hFL : F / Real.log T ≤ 0 :=
+          div_nonpos_of_nonneg_of_nonpos hF_pos.le hlogT
+        linarith
+      have ht_le_one : |t| ≤ 1 := ht_le.trans hT_le_one
+      -- Apply compact bound: ‖ζ'/ζ(σ+tI)‖ ≤ C_K
+      have h_bound := hC_K σ hσ_ge_one t ht_le_one
+      -- Conclude: C_K ≤ C_final * log(2+T)^2
+      -- log(2+T) ≥ log(2) > 0 (since T > 0 gives 2+T > 2)
+      have hlog2T_pos : 0 < Real.log (2 + T) := Real.log_pos (by linarith)
+      have hlog2_le_log2T : Real.log 2 ≤ Real.log (2 + T) :=
+        Real.log_le_log (by norm_num) (by linarith)
+      have h_log_sq : Real.log 2 ^ 2 ≤ Real.log (2 + T) ^ 2 :=
+        by gcongr
+      calc ‖ζ' (σ + ↑t * I) / ζ (σ + ↑t * I)‖
+          ≤ C_K := h_bound
+        _ = C_K / Real.log 2 ^ 2 * Real.log 2 ^ 2 := by
+              field_simp [hlog2_pos.ne']
+        _ ≤ C_final * Real.log (2 + T) ^ 2 :=
+              mul_le_mul hC_K_le_final h_log_sq (by positivity) C_final_nonneg
 blueprint_comment /--
 From here out we closely follow our previous proof of the Medium PNT and we modify it
 using our new estimate in Theorem \ref{LogDerivZetaUniformLogSquaredBound}.
