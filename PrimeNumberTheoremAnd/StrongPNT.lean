@@ -4324,9 +4324,7 @@ theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
   set c_tot := 2 * c_close + c₁ + c₂ + c₃ + c₄ + c₅ + 1
   refine Asymptotics.isBigO_iff.mpr ⟨c_tot, ?_⟩
   filter_upwards [eventually_ge_atTop (Real.exp (16 / F))] with X hX_ge
-  have hX_pos : 0 < X := by
-    have : 0 < Real.exp (16 / F) := Real.exp_pos _
-    linarith
+  have hX_pos : 0 < X := (Real.exp_pos _).trans_le hX_ge
   have hX_log_ge : 16 / F ≤ Real.log X := (Real.le_log_iff_exp_le hX_pos).mpr hX_ge
   have h_norm : ‖(X : ℂ) * (Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X)) : ℂ)‖ =
       X * Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X)) := by
@@ -4348,12 +4346,10 @@ theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
     linarith
   have h_decay_eq := horizontal_contour_decay_eq X
   set E := X * Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X))
-  have h_norm_symm : ‖(X : ℂ) * (Real.exp (-(Real.sqrt F / 4) * Real.sqrt (Real.log X)) : ℂ)‖ = E := h_norm
   have h_eps_X : ε * X = E := test_eps_X_eq_E X F hF_pos
   have h2_lt : 2 < X * ε := eps_X_gt_2 X F hF_pos (by rw [Fequ]; linarith [EinIoo.2]) hX_ge
   have h_close_term : ‖(ψ X : ℂ) - SmoothedChebyshev ν ε X‖ ≤ c_close * Real.log X * E :=
     pnt_close_reduction X hX_gt3 ν c_close h_close ε hε_in h2_lt E h_eps_X
-  -- σ' = 1 - F / sqrt(F * log X). Prove positivity and lt_one, then holoOn.
   have hσ'_pos : 0 < σ' := by
     dsimp [σ']
     have hF_lt1 : F < 1 := by rw [Fequ]; linarith [EinIoo.2]
@@ -4461,4 +4457,16 @@ theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
   rw [h_eq]
   have h_split : (ChebyshevPsi X : ℂ) - (X : ℂ) = ((ChebyshevPsi X : ℂ) - SmoothedChebyshev ν ε X) + (SmoothedChebyshev ν ε X - (X : ℂ)) := by ring
   rw [h_split]
+  -- MATHEMATICAL GAP (metascientist-engine identified):
+  -- test_log_absorb_sum gives: ‖ψX - smooth‖ + ‖smooth - X‖ ≤ c_tot * logX * E
+  -- where E = X * exp(-(√F/4) * √(logX)) and h_norm : ‖↑X * ↑(exp...)‖_ℂ = E.
+  -- We need: c_tot * logX * E ≤ c_tot * ‖X * exp...‖ = c_tot * E.
+  -- This requires logX ≤ 1, which is false for X ≥ exp(16/F).
+  -- Resolution: either enlarge c_tot to c_tot * logX (making it X-dependent),
+  -- or use a different E' = logX * X * exp(-c*√logX) as the asymptotic,
+  -- or prove logX * exp(-c*√logX) ≤ exp(-c'*√logX) for some c' < c (absorption).
+  -- The last approach is correct: logX * exp(-c*√logX) → 0 as X → ∞,
+  -- so for X ≥ exp(16/F), logX * exp(-(√F/4)*√(logX)) ≤ exp(-(√F/8)*√(logX)).
+  -- This would require Real.log_le_exp_mul_sqrt or similar Mathlib lemma.
   sorry
+
